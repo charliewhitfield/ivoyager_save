@@ -15,6 +15,7 @@ Under development using Godot 4.7.2.
 
 ### Fixed
 * `IVSaveUtils.debug_print_persist_register()` with `procedural_only` printed only the properties-only objects, so a load's unfreed-procedural-objects report never named the culprits.
+* The submodule no longer shows as modified after a Godot import where git's `core.autocrlf` is on: `.gitattributes` now keeps text files at LF line endings, as the other I, Voyager plugins do.
 
 ## [v0.1.2] - 2026-06-29
 
