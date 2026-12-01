@@ -35,6 +35,12 @@ A Node or RefCounted is identified as a "persist object" by the constant `PERSIS
 `const PERSIST_MODE := IVSave.PERSIST_PROPERTIES_ONLY`  
 `const PERSIST_MODE := IVSave.PERSIST_PROCEDURAL`
 
+A subclass can't redeclare an inherited constant, so it changes an inherited mode with `PERSIST_MODE_OVERRIDE`, which takes precedence over `PERSIST_MODE`. Value `IVSave.NO_PERSIST` leaves the object, and a Node's descendants, out of the save:
+
+`const PERSIST_MODE_OVERRIDE := IVSave.NO_PERSIST`
+
+A non-persist Node under a procedural ancestor is still freed with it on game load, and rebuilding it is up to the project.
+
 Only listed properties are persisted. Lists are specified as constant arrays in the persist object class:
 
 `const PERSIST_PROPERTIES: Array[StringName] = [&"property1", &"property2", ...]`  

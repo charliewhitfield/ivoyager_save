@@ -12,6 +12,7 @@ Under development using Godot 4.7.2.
 
 ### Added
 * Automation: IVSave declares its save, load and status members for an automation client, such as the [Assistant](https://github.com/ivoyager/ivoyager_assistant) plugin, in `AUTOMATION_METHODS` and `AUTOMATION_PROPERTIES`, with gates in `is_automation_available()`.
+* Constant `PERSIST_MODE_OVERRIDE` takes precedence over `PERSIST_MODE`, so a subclass can change the persist mode it inherits; `IVSave.NO_PERSIST` leaves it out of the save. See `IVTreeSaver`.
 
 ### Fixed
 * `IVSaveUtils.debug_print_persist_register()` with `procedural_only` printed only the properties-only objects, so a load's unfreed-procedural-objects report never named the culprits.

@@ -38,6 +38,16 @@ extends RefCounted
 ## [code]const PERSIST_MODE := IVSave.PERSIST_PROPERTIES_ONLY[/code][br]
 ## [code]const PERSIST_MODE := IVSave.PERSIST_PROCEDURAL[/code][br][br]
 ##
+## A subclass can't redeclare an inherited constant, so it changes an inherited
+## mode with [code]PERSIST_MODE_OVERRIDE[/code], which takes precedence over
+## [code]PERSIST_MODE[/code]. Value [code]IVSave.NO_PERSIST[/code] leaves the
+## object, and a [Node]'s descendants, out of the save:[br][br]
+##
+## [code]const PERSIST_MODE_OVERRIDE := IVSave.NO_PERSIST[/code][br][br]
+##
+## A non-persist [Node] under a procedural ancestor is still freed with it on
+## game load, and rebuilding it is up to the project.[br][br]
+##
 ## Only listed properties are persisted. Lists are specified as constant
 ## arrays in the persist object class:[br][br]
 ##
@@ -176,7 +186,7 @@ func get_gamesave(save_root: Node) -> Array:
 func build_attached_tree(gamesave: Array, save_root: Node) -> void:
 	const PERSIST_PROPERTIES_ONLY := IVSaveUtils.PersistMode.PERSIST_PROPERTIES_ONLY
 	assert(save_root)
-	assert(type_convert(save_root.get(&"PERSIST_MODE"), TYPE_INT) == PERSIST_PROPERTIES_ONLY,
+	assert(IVSaveUtils.get_persist_mode(save_root) == PERSIST_PROPERTIES_ONLY,
 			"'save_root' must have const PERSIST_MODE = PERSIST_PROPERTIES_ONLY")
 	_is_detached = false
 	_build_tree(gamesave, save_root)
@@ -228,14 +238,14 @@ func _index_tree(node: Node) -> void:
 	_object_ids[node] = _gamesave_n_objects
 	_gamesave_n_objects += 1
 	for child in node.get_children():
-		if child.get(&"PERSIST_MODE"): # not null nor 0
+		if IVSaveUtils.is_persist_object(child):
 			_index_tree(child)
 
 
 func _serialize_tree(node: Node) -> void:
 	_serialize_node(node)
 	for child in node.get_children():
-		if child.get(&"PERSIST_MODE"): # not null nor 0
+		if IVSaveUtils.is_persist_object(child):
 			_serialize_tree(child)
 
 
@@ -292,13 +302,12 @@ func _deserialize_all_object_data() -> void:
 
 
 func _build_procedural_tree() -> void:
-	const PERSIST_PROCEDURAL := IVSaveUtils.PersistMode.PERSIST_PROCEDURAL
 	for serialized_node in _gamesave_serialized_nodes:
 		var object_id: int = serialized_node[0]
 		if object_id == 0: # 'save_root' has no parent in the save
 			continue
 		var node: Node = _objects[object_id]
-		if node[&"PERSIST_MODE"] == PERSIST_PROCEDURAL:
+		if IVSaveUtils.is_procedural_object(node):
 			var parent_id: int = serialized_node[2]
 			var sibling_index: int = serialized_node[3]
 			var parent: Node = _objects[parent_id]
@@ -310,12 +319,11 @@ func _build_procedural_tree() -> void:
 # Serialize/deserialize functions
 
 func _serialize_node(node: Node) -> void:
-	const PERSIST_PROCEDURAL := IVSaveUtils.PersistMode.PERSIST_PROCEDURAL
 	var serialized_node := []
 	var object_id: int = _object_ids[node]
 	serialized_node.append(object_id) # index 0
 	var script_id := -1
-	var is_procedural: bool = node[&"PERSIST_MODE"] == PERSIST_PROCEDURAL
+	var is_procedural := IVSaveUtils.is_procedural_object(node)
 	if is_procedural:
 		var script: Script = node.get_script()
 		script_id = _get_script_id(script)
@@ -342,8 +350,7 @@ func _serialize_node(node: Node) -> void:
 
 
 func _index_and_serialize_ref(ref: RefCounted) -> int:
-	const PERSIST_PROCEDURAL := IVSaveUtils.PersistMode.PERSIST_PROCEDURAL
-	assert(ref[&"PERSIST_MODE"] == PERSIST_PROCEDURAL, "RefCounted must be PERSIST_PROCEDURAL")
+	assert(IVSaveUtils.is_procedural_object(ref), "RefCounted must be PERSIST_PROCEDURAL")
 	var object_id := _gamesave_n_objects
 	_gamesave_n_objects += 1
 	_object_ids[ref] = object_id

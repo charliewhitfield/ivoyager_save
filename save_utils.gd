@@ -25,10 +25,10 @@ extends Object
 ##
 ## See [IVTreeSaver] for explanation of tree persistence.
 
-## Persist mode specified by an object's [param PERSIST_MODE] constant, if
-## present. Value 0 is hard-coded as the "no persist" identifier, so that
-## [code]object.get(&"PERSIST_MODE")[/code] is always null or 0 (false in
-## boolean context) for a non-persist object.
+## Persist mode specified by an object's [param PERSIST_MODE] constant, or by
+## its [param PERSIST_MODE_OVERRIDE] constant if it has one. Value 0 is the
+## "no persist" identifier, so a mode read from either constant is 0 or null
+## (false in boolean context) for a non-persist object.
 enum PersistMode {
 	NO_PERSIST = 0, ## Non-persist object.
 	PERSIST_PROPERTIES_ONLY, ## Object will not be freed (Node only; must have stable NodePath).
@@ -50,23 +50,26 @@ static var _debug_persist_register: Dictionary[int, WeakRef] = {}
 
 
 
-## Returns one of [enum PersistMode] enums (NO_PERSIST if constant
-## PERSIST_MODE is not present).
+## Returns one of [enum PersistMode] enums: the value of constant
+## PERSIST_MODE_OVERRIDE if present, otherwise of PERSIST_MODE, otherwise
+## NO_PERSIST.
 static func get_persist_mode(object: Object) -> PersistMode:
-	return type_convert(object.get(&"PERSIST_MODE"), TYPE_INT)
+	var persist_mode: Variant = object.get(&"PERSIST_MODE_OVERRIDE")
+	if persist_mode == null:
+		persist_mode = object.get(&"PERSIST_MODE")
+	return type_convert(persist_mode, TYPE_INT) # null -> NO_PERSIST
 
 
 ## Returns true if [param object] is [enum PersistMode.PERSIST_PROPERTIES_ONLY]
 ## or [enum PersistMode.PERSIST_PROCEDURAL], otherwise false.
 static func is_persist_object(object: Object) -> bool:
-	return type_convert(object.get(&"PERSIST_MODE"), TYPE_BOOL) # 0 or null -> false
+	return get_persist_mode(object) != PersistMode.NO_PERSIST
 
 
 ## Returns true if [param object] is [enum PersistMode.PERSIST_PROCEDURAL],
 ## otherwise false.
 static func is_procedural_object(object: Object) -> bool:
-	const PERSIST_PROCEDURAL := PersistMode.PERSIST_PROCEDURAL
-	return type_convert(object.get(&"PERSIST_MODE"), TYPE_INT) == PERSIST_PROCEDURAL
+	return get_persist_mode(object) == PersistMode.PERSIST_PROCEDURAL
 
 
 ## Frees all procedural [Node]s at or below [param node].
